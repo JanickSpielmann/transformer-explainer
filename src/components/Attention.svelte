@@ -1,6 +1,7 @@
 <script lang="ts">
 	import HeadStack from '~/components/HeadStack.svelte';
 	import {
+		fullLayoutTokens,
 		tokens,
 		modelMeta,
 		headContentHeight,
@@ -38,6 +39,10 @@
 	function handleMouseLeave() {
 		isHovered = false;
 	}
+
+	// BFH: Bei langen Eingaben nur jede zweite Beschriftung in Key, Query und Value, von der letzten aus gezählt
+	const skipLabel = (index: number, n: number) =>
+		n > fullLayoutTokens && (n - 1 - index) % 2 === 1;
 </script>
 
 <div
@@ -77,6 +82,7 @@
 								<div
 									class="head1 key cell x1-12 text-xs"
 									class:last={index === $tokens.length - 1}
+									class:skip-label={skipLabel(index, $tokens.length)}
 									class:active={$hoveredMatrixCell.col === index}
 								>
 									<span class="label float">{token}</span>
@@ -94,6 +100,7 @@
 								<div
 									class="head1 cell x1-12 query text-xs"
 									class:last={index === $tokens.length - 1}
+									class:skip-label={skipLabel(index, $tokens.length)}
 									class:active={$hoveredMatrixCell.row === index}
 								>
 									<span class="label float">{token}</span>
@@ -111,7 +118,11 @@
 						<div class="column value">
 							<div class="head1 title"><TextbookTooltip id="qkv">Value</TextbookTooltip></div>
 							{#each $tokens as token, index}
-								<div class="head1 cell x1-12 text-xs" class:last={index === $tokens.length - 1}>
+								<div
+									class="head1 cell x1-12 text-xs"
+									class:last={index === $tokens.length - 1}
+									class:skip-label={skipLabel(index, $tokens.length)}
+								>
 									<span class="label float">{token}</span>
 									<div class={`vector x1-12 ${valHeadVectorColor}`}></div>
 								</div>

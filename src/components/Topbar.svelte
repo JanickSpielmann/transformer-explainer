@@ -13,6 +13,8 @@
 </script>
 
 <div class="top-bar flex w-full items-center gap-4 px-10 py-2 pb-3" class:active={isActive}>
+	<!-- BFH: Link zurück zur Modulseite Basics of AI -->
+	<a class="bfh-back" href="/wbai/" data-sveltekit-reload>← Basics of AI</a>
 	<div class="logo text-bold text-gray-700" data-click="logo">
 		T<span class="small">RANSFORMER</span> E<span class="small">XPLAINER</span>
 	</div>
@@ -90,6 +92,16 @@
 </div>
 
 <style lang="scss">
+	.bfh-back {
+		flex-shrink: 0;
+		font-size: 0.85rem;
+		color: theme('colors.gray.500');
+		text-decoration: none;
+		white-space: nowrap;
+		&:hover {
+			color: theme('colors.gray.800');
+		}
+	}
 	.top-bar {
 		background: linear-gradient(to bottom, rgba(255, 255, 255, 1) 60%, rgba(255, 255, 255, 0) 100%);
 		.input-wrapper {

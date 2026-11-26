@@ -21,13 +21,18 @@ const config = {
 		}),
 		prerender: {
 			// List the specific routes to prerender
-			entries: ['/' /* other routes if needed */]
+			entries: ['/' /* other routes if needed */],
+			// BFH: Der Link zurück zu WBAI liegt ausserhalb dieser App und wird nicht vorgerendert
+			handleHttpError: ({ path, message }) => {
+				if (path === '/wbai/') return;
+				throw new Error(message);
+			}
 		},
 		alias: {
 			'~': './src'
 		},
 		paths: {
-			base: process.env.NODE_ENV === 'production' ? '/transformer-explainer' : ''
+			base: process.env.NODE_ENV === 'production' ? '/wbai/transformer' : ''
 		}
 	}
 };

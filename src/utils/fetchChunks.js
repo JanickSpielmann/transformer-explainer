@@ -8,27 +8,31 @@ async function fetchModelChunks(chunkUrls) {
 	const cache = await caches.open(CACHE_NAME);
 	const cachedResponses = await Promise.all(chunkUrls.map((url) => cache.match(url)));
 
-	// add cache
-	const fetchPromises = chunkUrls.map((url, index) => {
-		if (!cachedResponses[index]) {
-			// console.log(`Fetching and caching: ${url}`);
-			return fetch(url).then((response) => {
-				if (response.ok) {
-					cache.put(url, response.clone());
-					return response.arrayBuffer();
-				} else {
-					throw new Error(`Failed to fetch ${url}`);
-				}
-			});
-		} else {
+	// BFH: höchstens 4 Teile gleichzeitig laden statt alle 63 auf einmal. Das schont den Upload des Servers
+	// und den Arbeitsspeicher im Browser, die Reihenfolge der Teile bleibt erhalten.
+	const loadChunk = async (url, index) => {
+		if (cachedResponses[index]) {
 			hasCache = true;
-			// console.log(`Using cached version: ${url}`);
 			return cachedResponses[index].arrayBuffer();
 		}
-	});
+		const response = await fetch(url);
+		if (!response.ok) throw new Error(`Failed to fetch ${url}`);
+		// Ist der Speicher des Browsers voll (privates Fenster, wenig Platz), läuft es ohne Cache weiter
+		cache.put(url, response.clone()).catch(() => {});
+		return response.arrayBuffer();
+	};
+	const modelBuffersInOrder = new Array(chunkUrls.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < chunkUrls.length) {
+			const index = next++;
+			modelBuffersInOrder[index] = await loadChunk(chunkUrls[index], index);
+		}
+	};
+	const fetchPromises = Array.from({ length: Math.min(4, chunkUrls.length) }, worker);
 
-	const modelBuffers = await Promise.all(fetchPromises);
-	return { hasCache, modelBuffers };
+	await Promise.all(fetchPromises);
+	return { hasCache, modelBuffers: modelBuffersInOrder };
 }
 
 export async function fetchAndMergeChunks(urls) {
@@ -36,11 +40,12 @@ export async function fetchAndMergeChunks(urls) {
 	const totalSize = chunks.reduce((acc, chunk) => acc + chunk.byteLength, 0);
 	const mergedArray = new Uint8Array(totalSize);
 	let offset = 0;
-	for (const chunk of chunks) {
-		mergedArray.set(new Uint8Array(chunk), offset);
-		offset += chunk.byteLength;
+	for (let i = 0; i < chunks.length; i++) {
+		mergedArray.set(new Uint8Array(chunks[i]), offset);
+		offset += chunks[i].byteLength;
+		chunks[i] = null; // BFH: Teil sofort freigeben, damit nicht alles doppelt im Speicher liegt
 	}
-	return { hasCache, mergedArray: mergedArray.buffer };
+	return { hasCache, mergedArray };
 }
 
 async function clearOldCaches() {

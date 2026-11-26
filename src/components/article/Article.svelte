@@ -535,15 +535,12 @@
 
 	<div class="article-section" data-click="article-video">
 		<h2>Video Tutorial</h2>
-		<div class="video-container">
-			<iframe
-				src="https://www.youtube.com/embed/ECR4oAwocjs"
-				frameborder="0"
-				allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-				allowfullscreen
-			>
-			</iframe>
-		</div>
+		<p>
+			The video is hosted on YouTube and is not embedded here:
+			<a href="https://www.youtube.com/watch?v=ECR4oAwocjs" target="_blank" rel="noopener"
+				>watch it on YouTube</a
+			>.
+		</p>
 	</div>
 
 	<div class="article-section" data-click="article-implementation">

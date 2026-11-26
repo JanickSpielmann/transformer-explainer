@@ -94,6 +94,8 @@ export const rootRem = 16;
 export const minVectorHeight = 12;
 export const maxVectorHeight = 30;
 export const maxVectorScale = 3.4;
+// BFH: Bis zu so vielen Tokens bleibt das Layout wie im Original, darüber wird es kompakter
+export const fullLayoutTokens = 14;
 
 export const vectorHeight = writable(0);
 export const headContentHeight = writable(0);

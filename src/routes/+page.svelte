@@ -9,6 +9,7 @@
 		maxVectorHeight,
 		minVectorHeight,
 		maxVectorScale,
+		fullLayoutTokens,
 		headContentHeight,
 		temperature,
 		modelData,
@@ -38,13 +39,17 @@
 	import { fetchAndMergeChunks } from '~/utils/fetchChunks';
 	import WeightPopovers from '~/components/WeightPopovers.svelte';
 	import { fade } from 'svelte/transition';
-	import { AutoTokenizer } from '@xenova/transformers';
+	import { AutoTokenizer, env } from '@xenova/transformers';
+	// BFH: Tokenizer vom eigenen Server statt von Hugging Face
+	env.allowRemoteModels = false;
+	env.localModelPath = `${base}/models/`;
 	import { ex0, ex1, ex2, ex3, ex4 } from '~/constants/examples';
 	import BlockTransition from '~/components/BlockTransition.svelte';
 	import QKV from '~/components/QKV.svelte';
 	import Textbook from '~/components/textbook/Textbook.svelte';
 
-	ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.0/dist/';
+	// BFH: Kein wasmPaths auf jsDelivr mehr. ONNX Runtime liegt im Bundle, Vite legt die .wasm Datei
+	// selbst nach _app/immutable/assets, alles kommt vom eigenen Server.
 	ort.env.logLevel = 'error';
 
 	let active = false;
@@ -74,14 +79,9 @@
 		// Fetch from cache
 		const { hasCache, mergedArray } = await fetchAndMergeChunks(chunkUrls);
 
-		// Create a Blob from the merged array
-		const blob = new Blob([mergedArray], { type: 'application/octet-stream' });
-
-		// Create a URL for the Blob
-		const url = URL.createObjectURL(blob);
-
-		// Create ONNX session using the Blob URL
-		const session = await ort.InferenceSession.create(url, {
+		// BFH: Sitzung direkt aus dem Array statt über einen Blob. Das spart zwei weitere Kopien
+		// der 627 MB im Arbeitsspeicher des Browsers.
+		const session = await ort.InferenceSession.create(mergedArray, {
 			// logSeverityLevel: 0
 		});
 
@@ -165,10 +165,19 @@
 	let vizHeight = 0;
 	let titleHeight = rootRem * 5;
 
+	// BFH: Bis 14 Tokens wie im Original. Bei längeren Eingaben (bis 20 Wörter) werden Abstände und
+	// Mindesthöhe kleiner, damit die Attention Spalten (Key, Query, Value) nicht unten abgeschnitten werden.
+	let tokenGap = rootRem * 0.5;
 	const calculateVectorHeight = () => {
-		const gaps = rootRem * 0.5 * ($tokens.length - 1);
+		const n = $tokens.length;
+		tokenGap =
+			n <= fullLayoutTokens
+				? rootRem * 0.5
+				: Math.max(rootRem * 0.25, (rootRem * 0.5 * fullLayoutTokens) / n);
+		const minHeight = n <= fullLayoutTokens ? minVectorHeight : 8;
+		const gaps = tokenGap * (n - 1);
 		const vectorHeightVal = Math.min(
-			Math.max((vizHeight - titleHeight - gaps) / $tokens.length / maxVectorScale, minVectorHeight),
+			Math.max((vizHeight - titleHeight - gaps) / n / maxVectorScale, minHeight),
 			maxVectorHeight
 		);
 		vectorHeight.set(vectorHeightVal);
@@ -182,8 +191,9 @@
 
 <div
 	class:active
+	class:compact={$tokens.length > fullLayoutTokens}
 	class="main-section h-full w-full"
-	style={`--vector-height: ${$vectorHeight}px;--title-height: ${titleHeight}px;--content-height:${vizHeight - titleHeight}px;`}
+	style={`--vector-height: ${$vectorHeight}px;--token-gap: ${tokenGap}px;--title-height: ${titleHeight}px;--content-height:${vizHeight - titleHeight}px;`}
 >
 	{#if !!$expandedBlock.id}
 		<div
@@ -400,7 +410,7 @@
 	:global(.column) {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: var(--token-gap, 0.5rem);
 		position: relative;
 
 		:global(.cell) {
@@ -606,5 +616,19 @@
 	}
 	:global(div.step .column) {
 		transition: opacity 0.5s;
+	}
+
+	// BFH: Kompakte Ansicht ab 15 Tokens. Die Beschriftungen werden so klein wie der Zeilenabstand,
+	// damit sie nicht abgeschnitten werden. In den Attention Spalten steht nur jede zweite Beschriftung
+	// (von der letzten aus gezählt, die gerade gewählte immer), sonst überlagern sie sich.
+	.compact {
+		:global(.label) {
+			height: auto;
+			line-height: 1.1;
+			font-size: calc(var(--vector-height) + var(--token-gap) - 2px);
+		}
+		:global(.attention .head1.cell.skip-label:not(.active) .label.float) {
+			visibility: hidden;
+		}
 	}
 </style>

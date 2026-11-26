@@ -37,8 +37,13 @@
 
 	$: predictedTokenTemp = $predictedToken?.token || '';
 
-	const wordLimit = 12;
-	$: exceedLimit = inputTextTemp.split(' ').length >= wordLimit;
+	// BFH: bis 20 Wörter statt 12. Gezählt werden echte Wörter, im Original erlaubte «>=» nur 11.
+	const wordLimit = 20;
+	$: exceedLimit =
+		inputTextTemp
+			.trim()
+			.split(/\s+/)
+			.filter((word) => word.length > 0).length > wordLimit;
 
 	// Text input
 	const onFocusInput = (e) => {
