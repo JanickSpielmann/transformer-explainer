@@ -193,11 +193,9 @@
 							e.stopPropagation();
 						}}
 						role="input"
-					>
-						{inputTextTemp}
-					</div>
-					{#if !$isModelRunning}
-						<div
+						>{inputTextTemp}</div
+					><!-- BFH: kein Leerraum zwischen Text und Vorhersage, sonst stehen dort zwei Leerzeichen
+					-->{#if !$isModelRunning}<div
 							bind:this={predictRef}
 							class="predicted"
 							role="none"
@@ -206,12 +204,9 @@
 								onFocusInput(e);
 								inputRef.focus();
 								moveCursorToEnd(inputRef);
-							}}
-						>
-							<span>{predictedTokenTemp}</span>
-						</div>
-					{/if}
-				</div>
+							}}><span>{predictedTokenTemp}</span></div
+						>{/if}</div
+				>
 				{#if $isModelRunning}
 					<div class="loading"><LoadingDots /></div>
 				{/if}
@@ -251,6 +246,9 @@
 	.parameters {
 		display: flex;
 		gap: 1rem;
+		// BFH: feste Höhe wie im Original, nicht mit dem mehrzeiligen Eingabefeld in die Höhe ziehen
+		align-self: center;
+		height: 2.75rem;
 	}
 	.input-area {
 		width: 100%;
@@ -292,17 +290,19 @@
 
 		width: 10px; // to keep input box width
 
+		// BFH: Der Text bricht um und das Feld wächst auf bis zu drei Zeilen, damit man 20 Wörter ganz sieht.
+		// Im Original war es eine Zeile, die nur das Ende des Textes zeigte.
 		.editable {
-			overflow-y: hidden;
-			justify-content: end; // to show the last word
-
-			display: flex;
-			align-items: center;
+			display: block;
+			white-space: normal;
+			line-height: 1.4rem;
+			max-height: 4.2rem;
 			overflow-x: hidden;
-			white-space: nowrap;
+			overflow-y: auto;
 
 			.text-box {
-				white-space: nowrap;
+				display: inline;
+				white-space: pre-wrap;
 				br {
 					display: none;
 				}
@@ -312,7 +312,7 @@
 				}
 			}
 			.predicted {
-				flex: 1 0 0;
+				display: inline;
 				color: var(--predicted-color);
 				font-weight: 600;
 				span {
